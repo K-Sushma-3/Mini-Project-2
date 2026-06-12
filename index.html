@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Random Quote Submitter</title>
+    <link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+    <div class="overlay"></div>
+
+    <div class="container">
+        <h1>Words of Wisdom</h1>
+        
+        <div class="carousel-container">
+            <div class="quote-box">
+                <p id="quote-text">"Loading inspiration..."</p>
+                <h3 id="quote-author">- Anonymous</h3>
+            </div>
+            <button id="next-quote-btn">Get Another Quote</button>
+        </div>
+
+        <hr>
+
+        <div class="form-container">
+            <h2>Add Your Own Quote</h2>
+            <form id="quote-form">
+                <div class="input-group">
+                    <label for="author">Your Name / Author</label>
+                    <input type="text" id="author" name="author" placeholder="e.g., Albert Einstein" required>
+                </div>
+                <div class="input-group">
+                    <label for="text">The Quote</label>
+                    <textarea id="text" name="text" rows="3" placeholder="Type your quote here..." required></textarea>
+                </div>
+                <button type="submit">Submit Quote</button>
+            </form>
+            <p id="form-message"></p>
+        </div>
+    </div>
+
+    <script>
+        const quoteText = document.getElementById('quote-text');
+        const quoteAuthor = document.getElementById('quote-author');
+        const nextBtn = document.getElementById('next-quote-btn');
+        const quoteForm = document.getElementById('quote-form');
+        const formMessage = document.getElementById('form-message');
+
+        async function fetchRandomQuote() {
+            try {
+                quoteText.textContent = "Fetching a new perspective...";
+                quoteAuthor.textContent = "";
+                
+                const response = await fetch('/api/quotes/random');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    quoteText.textContent = `"${data.text}"`;
+                    quoteAuthor.textContent = `- ${data.author || 'Unknown'}`;
+                } else {
+                    quoteText.textContent = "Failed to load quote.";
+                }
+            } catch (error) {
+                quoteText.textContent = "Server error. Try again later.";
+            }
+        }
+
+        quoteForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const author = document.getElementById('author').value;
+            const text = document.getElementById('text').value;
+
+            try {
+                const response = await fetch('/api/quotes', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ author, text })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    formMessage.textContent = "Quote submitted successfully!";
+                    formMessage.style.color = "#4BB543";
+                    quoteForm.reset();
+                } else {
+                    formMessage.textContent = result.message || "Error submitting quote.";
+                    formMessage.style.color = "#ff3333";
+                }
+            } catch (error) {
+                formMessage.textContent = "Server error. Could not submit.";
+                formMessage.style.color = "#ff3333";
+            }
+        });
+
+        nextBtn.addEventListener('click', fetchRandomQuote);
+        window.addEventListener('DOMContentLoaded', fetchRandomQuote);
+    </script>
+</body>
+</html>
